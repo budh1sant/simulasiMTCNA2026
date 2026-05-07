@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Ujian MTCNA 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #161f33;
+    --border: #1e3a5f;
+    --accent: #00aaff;
+    --accent2: #00ff9d;
+    --accent3: #ff6b35;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --correct: #00ff9d;
+    --wrong: #ff4757;
+    --warn: #ffd32a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG Grid */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,170,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,170,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 20px; }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 30px 20px 20px;
+    position: relative;
+  }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #0a1628, #112244);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 6px 18px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .logo-badge::before { content: '●'; color: var(--accent2); animation: blink 1.5s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 8px; letter-spacing: 1px; }
+
+  /* SCREENS */
+  .screen { display: none; animation: fadeIn .4s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  /* WELCOME */
+  .welcome-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px; margin: 28px 0;
+  }
+  .info-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .info-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .info-card .num {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 36px; font-weight: 700;
+    color: var(--accent);
+  }
+  .info-card .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing: 1px; }
+
+  .topics {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; margin-bottom: 24px;
+  }
+  .topics h3 {
+    font-family: 'Rajdhani', sans-serif; font-size: 16px;
+    color: var(--accent2); letter-spacing: 2px; margin-bottom: 14px;
+  }
+  .topic-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .topic-tag {
+    background: rgba(0,170,255,0.08);
+    border: 1px solid rgba(0,170,255,0.25);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 12px; color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* BUTTONS */
+  .btn-start {
+    display: block; width: 100%;
+    background: linear-gradient(135deg, #0066cc, var(--accent));
+    border: none; border-radius: 10px;
+    padding: 16px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px; font-weight: 700;
+    letter-spacing: 3px;
+    color: #fff; cursor: pointer;
+    transition: all .3s;
+    position: relative; overflow: hidden;
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,170,255,0.4); }
+  .btn-start:active { transform: translateY(0); }
+
+  /* EXAM HEADER */
+  .exam-header {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 20px; margin-bottom: 20px;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .progress-info { font-family: 'Share Tech Mono', monospace; font-size: 13px; }
+  .progress-info .qnum { color: var(--accent); font-size: 18px; font-weight: bold; }
+
+  /* ── ADVANCED TIMER ── */
+  .timer-wrap {
+    display: flex; align-items: center; gap: 14px;
+  }
+  .timer-ring-box {
+    position: relative; width: 72px; height: 72px; flex-shrink: 0;
+  }
+  .timer-ring-box svg { width: 72px; height: 72px; transform: rotate(-90deg); }
+  .ring-bg   { fill: none; stroke: #1e3a5f; stroke-width: 5; }
+  .ring-fill { fill: none; stroke-width: 5; stroke-linecap: round;
+               stroke-dasharray: 188; stroke-dashoffset: 0;
+               transition: stroke-dashoffset .9s linear, stroke .6s ease; }
+  .timer-ring-box .ring-center {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .ring-time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px; font-weight: bold; color: var(--text);
+    letter-spacing: 1px;
+  }
+  .ring-label {
+    font-size: 8px; color: var(--muted); letter-spacing: 1px; margin-top: 2px;
+    font-family: 'Exo 2', sans-serif;
+  }
+
+  .timer-info { display: flex; flex-direction: column; gap: 4px; }
+  .timer-status-label {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px;
+    letter-spacing: 2px; color: var(--muted);
+  }
+  .timer-big {
+    font-family: 'Rajdhani', sans-serif; font-size: 32px; font-weight: 700;
+    color: var(--text); line-height: 1; letter-spacing: 2px;
+  }
+  .timer-zone {
+    font-size: 10px; letter-spacing: 1px; font-family: 'Share Tech Mono', monospace;
+    padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 2px;
+  }
+  .zone-safe  { background: rgba(0,255,157,0.12); color: var(--correct); border: 1px solid rgba(0,255,157,0.3); }
+  .zone-warn  { background: rgba(255,211,42,0.12); color: var(--warn);   border: 1px solid rgba(255,211,42,0.3); }
+  .zone-crit  { background: rgba(255,71,87,0.15);  color: var(--wrong);  border: 1px solid rgba(255,71,87,0.4); }
+
+  /* heartbeat on critical */
+  @keyframes heartbeat {
+    0%,100%{transform:scale(1)} 14%{transform:scale(1.12)} 28%{transform:scale(1)}
+    42%{transform:scale(1.08)} 70%{transform:scale(1)}
+  }
+  .timer-critical .timer-big { animation: heartbeat 1s infinite; color: var(--wrong); }
+  .timer-critical .ring-time  { color: var(--wrong); }
+
+  /* ── ALERT OVERLAY ── */
+  .time-alert-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(0,0,0,0.75);
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeIn .25s ease;
+    display: none;
+  }
+  .time-alert-overlay.show { display: flex; }
+  .time-alert-box {
+    background: var(--card);
+    border-radius: 16px; padding: 36px 40px;
+    text-align: center; max-width: 340px; width: 90%;
+    position: relative;
+  }
+  .time-alert-box.warn-box  { border: 2px solid var(--warn); }
+  .time-alert-box.crit-box  { border: 2px solid var(--wrong); }
+  .alert-icon { font-size: 48px; margin-bottom: 12px; }
+  .alert-title {
+    font-family: 'Rajdhani', sans-serif; font-size: 26px; font-weight: 700;
+    letter-spacing: 2px; margin-bottom: 8px;
+  }
+  .alert-msg { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+  .alert-close {
+    padding: 10px 28px; border-radius: 8px; border: none;
+    font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 2px; cursor: pointer;
+  }
+  .warn-box .alert-close { background: var(--warn); color: #0a0e1a; }
+  .crit-box .alert-close { background: var(--wrong); color: #fff; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap {
+    background: var(--surface); border-radius: 4px;
+    height: 4px; margin-bottom: 20px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .4s ease;
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; margin-bottom: 20px;
+  }
+  .q-category {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 2px;
+    color: var(--accent2); margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .q-text {
+    font-size: 16px; line-height: 1.6;
+    color: var(--text); font-weight: 500;
+  }
+  .q-code {
+    background: #0d1525; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; margin-top: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px; color: #7dd3fc; line-height: 1.6;
+    white-space: pre-wrap;
+  }
+
+  /* OPTIONS */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    cursor: pointer; transition: all .2s;
+    font-size: 14px;
+  }
+  .option:hover:not(.locked) {
+    border-color: var(--accent);
+    background: rgba(0,170,255,0.06);
+    transform: translateX(4px);
+  }
+  .option.selected { border-color: var(--accent); background: rgba(0,170,255,0.1); }
+  .option.correct { border-color: var(--correct); background: rgba(0,255,157,0.08); color: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: rgba(255,71,87,0.08); color: var(--wrong); }
+  .opt-letter {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 15px;
+    border: 1.5px solid currentColor; flex-shrink: 0;
+    color: var(--muted);
+  }
+  .option.selected .opt-letter { color: var(--accent); border-color: var(--accent); }
+  .option.correct .opt-letter { color: var(--correct); border-color: var(--correct); }
+  .option.wrong .opt-letter { color: var(--wrong); border-color: var(--wrong); }
+
+  /* EXPLANATION */
+  .explanation {
+    background: rgba(0,255,157,0.05);
+    border: 1px solid rgba(0,255,157,0.2);
+    border-radius: 10px; padding: 16px;
+    margin-top: 16px; font-size: 13px;
+    line-height: 1.6; color: #94d9b8;
+    display: none;
+  }
+  .explanation.show { display: block; animation: fadeIn .3s ease; }
+  .explanation strong { color: var(--correct); font-family: 'Share Tech Mono', monospace; }
+
+  /* NAV BUTTONS */
+  .nav-buttons { display: flex; gap: 12px; justify-content: flex-end; margin-top: 10px; }
+  .btn {
+    padding: 12px 28px; border-radius: 8px; border: none;
+    font-family: 'Rajdhani', sans-serif; font-size: 16px;
+    font-weight: 600; letter-spacing: 1.5px;
+    cursor: pointer; transition: all .2s;
+  }
+  .btn-secondary {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: linear-gradient(135deg, #0066cc, var(--accent));
+    color: white;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,170,255,0.35); }
+  .btn-danger {
+    background: linear-gradient(135deg, #cc3300, var(--wrong));
+    color: white;
+  }
+  .btn-finish {
+    background: linear-gradient(135deg, #007744, var(--accent2));
+    color: #0a0e1a;
+  }
+
+  /* QUESTION MAP */
+  .q-map {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 20px;
+  }
+  .q-map h4 { font-family: 'Rajdhani', sans-serif; font-size: 12px; letter-spacing: 2px; color: var(--muted); margin-bottom: 12px; }
+  .q-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .q-dot {
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-family: 'Share Tech Mono', monospace;
+    cursor: pointer; transition: all .2s;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .q-dot.answered { background: rgba(0,170,255,0.15); border-color: var(--accent); color: var(--accent); }
+  .q-dot.current { background: var(--accent); color: #0a0e1a; font-weight: bold; }
+
+  /* RESULT */
+  .result-hero { text-align: center; padding: 30px 20px; }
+  .result-circle {
+    width: 160px; height: 160px; border-radius: 50%;
+    margin: 0 auto 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .result-circle svg { position: absolute; inset: 0; }
+  .result-circle .score-val {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 48px; font-weight: 700;
+    position: relative; z-index: 1;
+  }
+  .result-circle .score-lbl { font-size: 11px; color: var(--muted); letter-spacing: 1px; position: relative; z-index: 1; }
+  .result-status {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 32px; font-weight: 700; letter-spacing: 4px;
+    margin-bottom: 8px;
+  }
+  .result-status.pass { color: var(--correct); }
+  .result-status.fail { color: var(--wrong); }
+  .result-msg { color: var(--muted); font-size: 14px; }
+
+  .result-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin: 24px 0;
+  }
+  .stat-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; text-align: center;
+  }
+  .stat-box .val {
+    font-family: 'Rajdhani', sans-serif; font-size: 28px; font-weight: 700;
+  }
+  .stat-box .val.g { color: var(--correct); }
+  .stat-box .val.r { color: var(--wrong); }
+  .stat-box .val.b { color: var(--accent); }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .review-list { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .review-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .review-item.r-correct { border-left: 3px solid var(--correct); }
+  .review-item.r-wrong { border-left: 3px solid var(--wrong); }
+  .review-item.r-skip { border-left: 3px solid var(--muted); }
+  .review-q { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .review-answers { font-size: 12px; }
+  .review-answers .ra { color: var(--muted); }
+  .review-answers .ra.ok { color: var(--correct); }
+  .review-answers .ra.bad { color: var(--wrong); }
+
+  .btn-row { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+
+  /* RESPONSIVE */
+  @media(max-width:500px){
+    .exam-header { flex-direction: column; gap: 12px; }
+    .result-stats { grid-template-columns: 1fr 1fr; }
+    .btn-row { flex-direction: column; }
+    .btn-row .btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo-badge">MIKROTIK CERTIFIED · NETWORK ASSOCIATE</div>
+    <h1>SIMULASI UJIAN MTCNA</h1>
+    <div class="subtitle">▸ 2026 EDITION · BANK SOAL LENGKAP ◂</div>
+  </div>
+
+  <!-- WELCOME SCREEN -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-grid">
+      <div class="info-card"><div class="num">30</div><div class="lbl">JUMLAH SOAL</div></div>
+      <div class="info-card"><div class="num">60</div><div class="lbl">MENIT WAKTU</div></div>
+      <div class="info-card"><div class="num">60%</div><div class="lbl">NILAI LULUS</div></div>
+      <div class="info-card"><div class="num">70+</div><div class="lbl">BANK SOAL</div></div>
+    </div>
+    <div class="topics">
+      <h3>▸ TOPIK UJIAN</h3>
+      <div class="topic-list">
+        <span class="topic-tag">RouterOS Introduction</span>
+        <span class="topic-tag">DHCP</span>
+        <span class="topic-tag">Bridging</span>
+        <span class="topic-tag">Routing</span>
+        <span class="topic-tag">Wireless</span>
+        <span class="topic-tag">Firewall</span>
+        <span class="topic-tag">QoS / Mangle</span>
+        <span class="topic-tag">Tunnels / VPN</span>
+        <span class="topic-tag">NAT</span>
+        <span class="topic-tag">IPv6 Dasar</span>
+        <span class="topic-tag">Tools & Monitoring</span>
+        <span class="topic-tag">User Management</span>
+      </div>
+    </div>
+    <button class="btn-start" onclick="startExam()">▶ MULAI SIMULASI UJIAN</button>
+  </div>
+
+  <!-- EXAM SCREEN -->
+  <div id="screen-exam" class="screen">
+    <div class="exam-header">
+      <div class="progress-info">
+        SOAL <span class="qnum" id="q-current">1</span> / <span id="q-total">30</span><br>
+        <span style="color:var(--muted);font-size:11px">TERJAWAB: <span id="answered-count" style="color:var(--accent2)">0</span> / <span id="answered-total">30</span></span>
+      </div>
+      <div class="timer-wrap" id="timer-wrap">
+        <div class="timer-ring-box">
+          <svg viewBox="0 0 72 72">
+            <circle class="ring-bg" cx="36" cy="36" r="30"/>
+            <circle class="ring-fill" id="ring-fill" cx="36" cy="36" r="30"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-time" id="ring-time">60:00</div>
+            <div class="ring-label">WAKTU</div>
+          </div>
+        </div>
+        <div class="timer-info">
+          <div class="timer-status-label">SISA WAKTU</div>
+          <div class="timer-big" id="timer-big">60:00</div>
+          <div class="timer-zone zone-safe" id="timer-zone">● ZONA AMAN</div>
+        </div>
+      </div>
+    </div>
+    <div class="time-alert-overlay" id="time-alert">
+      <div class="time-alert-box" id="alert-box">
+        <div class="alert-icon" id="alert-icon">⚠️</div>
+        <div class="alert-title" id="alert-title">PERINGATAN WAKTU</div>
+        <div class="alert-msg" id="alert-msg">Waktu ujian hampir habis.</div>
+        <button class="alert-close" id="alert-close-btn" onclick="closeAlert()">LANJUTKAN UJIAN</button>
+      </div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="q-map">
+      <h4>NAVIGASI SOAL</h4>
+      <div class="q-dots" id="q-dots"></div>
+    </div>
+    <div class="question-card" id="question-card"></div>
+    <div class="nav-buttons">
+      <button class="btn btn-secondary" id="btn-prev" onclick="prevQ()">◀ SEBELUMNYA</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQ()">SELANJUTNYA ▶</button>
+      <button class="btn btn-finish" id="btn-finish" onclick="confirmFinish()" style="display:none">✓ SELESAI</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="screen-result" class="screen">
+    <div class="result-hero">
+      <div class="result-circle" id="result-circle">
+        <svg viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="80" cy="80" r="70" stroke="#1e3a5f" stroke-width="10"/>
+          <circle id="score-arc" cx="80" cy="80" r="70" stroke="#00aaff" stroke-width="10"
+            stroke-dasharray="440" stroke-dashoffset="440"
+            stroke-linecap="round" transform="rotate(-90 80 80)"
+            style="transition: stroke-dashoffset 1.2s ease"/>
+        </svg>
+        <div class="score-val" id="score-val">0</div>
+        <div class="score-lbl">SKOR</div>
+      </div>
+      <div class="result-status" id="result-status">-</div>
+      <div class="result-msg" id="result-msg">-</div>
+    </div>
+    <div class="result-stats">
+      <div class="stat-box"><div class="val g" id="r-correct">0</div><div class="lbl">BENAR</div></div>
+      <div class="stat-box"><div class="val r" id="r-wrong">0</div><div class="lbl">SALAH</div></div>
+      <div class="stat-box"><div class="val b" id="r-skip">0</div><div class="lbl">DILEWATI</div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="showReview()">📋 LIHAT PEMBAHASAN</button>
+      <button class="btn btn-finish" onclick="resetExam()">🔄 ULANGI UJIAN</button>
+    </div>
+    <div id="review-container" style="display:none">
+      <h3 style="font-family:'Rajdhani',sans-serif;letter-spacing:2px;color:var(--accent2);margin:24px 0 12px">▸ PEMBAHASAN SOAL</h3>
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ======================= BANK SOAL =======================
+const allQuestions = [
+  // --- RouterOS & Introduction ---
+  { cat:"RouterOS Introduction", q:"Apa default IP address untuk mengakses Winbox pada RouterOS setelah pertama kali dinyalakan?", opts:["192.168.88.1","10.0.0.1","172.16.0.1","192.168.1.1"], ans:0, exp:"Default IP RouterOS adalah 192.168.88.1/24 pada interface ether1 (atau sfp1 pada beberapa model)." },
+  { cat:"RouterOS Introduction", q:"Berapa layer OSI yang ditangani oleh fitur Bridging pada MikroTik RouterOS?", opts:["Layer 3","Layer 2","Layer 4","Layer 7"], ans:1, exp:"Bridge bekerja di Layer 2 (Data Link Layer) untuk menghubungkan segmen jaringan menggunakan MAC address." },
+  { cat:"RouterOS Introduction", q:"Format license level pada RouterOS yang mendukung unlimited wireless AP clients adalah:", opts:["Level 3","Level 4","Level 5","Level 6"], ans:3, exp:"RouterOS Level 6 adalah level tertinggi yang memberikan fitur unlimited, termasuk unlimited wireless AP clients." },
+  { cat:"RouterOS Introduction", q:"Perintah CLI untuk melihat semua interface yang tersedia pada RouterOS adalah:", opts:["/ip address print","/interface print","/system resources print","/port print"], ans:1, exp:"/interface print digunakan untuk melihat semua interface yang terkonfigurasi di RouterOS." },
+  { cat:"RouterOS Introduction", q:"Tool bawaan MikroTik yang digunakan untuk melakukan upgrade RouterOS secara remote via HTTP adalah:", opts:["Winbox","WebFig","The Dude","Netinstall"], ans:3, exp:"Netinstall digunakan untuk install/reinstall RouterOS melalui jaringan menggunakan PXE boot, sangat berguna saat router tidak bisa diakses normal." },
+  { cat:"RouterOS Introduction", q:"Apa nama aplikasi GUI resmi MikroTik untuk mengkonfigurasi RouterOS?", opts:["PuTTY","Netinstall","Winbox","The Dude"], ans:2, exp:"Winbox adalah aplikasi GUI resmi MikroTik yang berjalan di Windows/Linux untuk konfigurasi router via MAC atau IP address." },
+
+  // --- DHCP ---
+  { cat:"DHCP", q:"Pada konfigurasi DHCP Server MikroTik, parameter 'lease-time' berfungsi untuk:", opts:["Menentukan range IP yang dibagikan","Menentukan durasi IP address dipinjamkan ke client","Menentukan gateway default","Menentukan DNS server"], ans:1, exp:"lease-time menentukan berapa lama sebuah IP address 'dipinjamkan' kepada client DHCP sebelum harus diperbaharui." },
+  { cat:"DHCP", q:"Command RouterOS untuk membuat DHCP Server secara otomatis (wizard) adalah:", opts:["/ip dhcp-server add","/ip dhcp-server setup","/ip pool add","/ip dhcp-server enable"], ans:1, exp:"/ip dhcp-server setup adalah wizard interaktif yang memandu konfigurasi DHCP server step by step." },
+  { cat:"DHCP", q:"Apa fungsi DHCP Relay Agent dalam jaringan?", opts:["Memberikan IP address ke client","Meneruskan DHCP broadcast ke DHCP server di jaringan berbeda","Memblokir request DHCP","Menyimpan lease DHCP"], ans:1, exp:"DHCP Relay Agent meneruskan broadcast DHCP dari client ke DHCP server yang berada di subnet berbeda." },
+  { cat:"DHCP", q:"Pada RouterOS, Static DHCP Lease digunakan untuk:", opts:["Memberikan IP random ke semua client","Memberikan IP tetap berdasarkan MAC address tertentu","Memblokir client tertentu","Mempercepat proses DHCP"], ans:1, exp:"Static DHCP Lease mengikat MAC address tertentu ke IP address tertentu, sehingga client selalu mendapat IP yang sama." },
+
+  // --- Bridging ---
+  { cat:"Bridging", q:"Protokol STP (Spanning Tree Protocol) pada Bridge digunakan untuk:", opts:["Routing antar VLAN","Mencegah loop pada jaringan Layer 2","Mengenkripsi traffic bridge","Load balancing antar uplink"], ans:1, exp:"STP mencegah broadcast storm akibat loop Layer 2 dengan menonaktifkan port redundan secara otomatis." },
+  { cat:"Bridging", q:"Pada MikroTik Bridge, apa fungsi dari 'Bridge Ports'?", opts:["Interface yang dikonfigurasi sebagai anggota bridge","IP address yang digunakan bridge","VLAN yang diizinkan melewati bridge","Filter rules untuk bridge"], ans:0, exp:"Bridge Ports adalah interface-interface yang dimasukkan ke dalam bridge sehingga membentuk satu segmen Layer 2." },
+  { cat:"Bridging", q:"Apa perbedaan utama antara Switch dan Bridge pada RouterOS?", opts:["Tidak ada perbedaan","Bridge dikelola oleh software CPU, Switch diproses hardware","Bridge lebih cepat dari Switch","Switch tidak mendukung VLAN"], ans:1, exp:"Bridge diproses oleh CPU (software switching) sedangkan Switch chip memiliki hardware switching yang jauh lebih cepat." },
+
+  // --- Routing ---
+  { cat:"Routing", q:"Administrative Distance (AD) untuk OSPF pada RouterOS secara default adalah:", opts:["110","120","20","200"], ans:0, exp:"OSPF memiliki Administrative Distance default 110 pada MikroTik RouterOS." },
+  { cat:"Routing", q:"Apa fungsi dari 'check-gateway' pada static route MikroTik?", opts:["Mengecek apakah gateway dapat dicapai","Memblokir traffic ke gateway","Mengubah gateway secara dinamis","Menentukan metrik route"], ans:0, exp:"check-gateway=ping atau arp memantau availability gateway; jika gateway mati, route tersebut dinonaktifkan (failover)." },
+  { cat:"Routing", q:"Perintah untuk melihat routing table aktif di RouterOS adalah:", opts:["/ip route print","/ip firewall filter print","/interface print","/ip address print"], ans:0, exp:"/ip route print menampilkan semua entry di routing table termasuk connected, static, dan dynamic routes." },
+  { cat:"Routing", q:"Routing protocol yang menggunakan algoritma Dijkstra (SPF) adalah:", opts:["RIP","BGP","OSPF","EIGRP"], ans:2, exp:"OSPF (Open Shortest Path First) menggunakan algoritma Dijkstra/SPF untuk menghitung jalur terpendek berdasarkan cost." },
+  { cat:"Routing", q:"Pada OSPF, area yang harus ada dan menghubungkan semua area lain disebut:", opts:["Stub Area","NSSA","Backbone Area (Area 0)","Totally Stub Area"], ans:2, exp:"Area 0 (Backbone Area) adalah area pusat OSPF yang harus menghubungkan semua area lainnya secara langsung." },
+
+  // --- Wireless ---
+  { cat:"Wireless", q:"Band wireless yang memiliki frekuensi 5 GHz pada MikroTik menggunakan standar:", opts:["802.11b","802.11g","802.11a/n/ac","802.11b/g/n"], ans:2, exp:"Standar 802.11a (54Mbps), 802.11n (HT), dan 802.11ac (VHT) beroperasi di band 5 GHz." },
+  { cat:"Wireless", q:"Pada MikroTik Wireless, mode 'ap-bridge' digunakan untuk:", opts:["Menghubungkan sebagai client ke AP lain","Menjadikan interface sebagai Access Point","Menjadikan interface sebagai Station","Monitoring mode saja"], ans:1, exp:"Mode ap-bridge memungkinkan interface wireless berfungsi sebagai Access Point yang bisa melayani banyak client." },
+  { cat:"Wireless", q:"Apa fungsi fitur Wireless Access List pada MikroTik?", opts:["Mengatur channel wireless","Membatasi client yang boleh terkoneksi berdasarkan MAC","Mengatur kecepatan wireless","Mengatur encryption key"], ans:1, exp:"Access List mengontrol client wireless berdasarkan MAC address; bisa allow/deny dan mengatur parameter per-client." },
+  { cat:"Wireless", q:"Protokol keamanan wireless yang paling aman saat ini yang didukung RouterOS adalah:", opts:["WEP","WPA","WPA2","WPA3"], ans:3, exp:"WPA3 adalah standar keamanan wireless terbaru yang memberikan enkripsi lebih kuat, didukung RouterOS versi terbaru." },
+
+  // --- Firewall ---
+  { cat:"Firewall", q:"Pada Firewall Filter MikroTik, chain 'forward' digunakan untuk traffic yang:", opts:["Berasal dari router itu sendiri","Ditujukan ke router itu sendiri","Melewati router (diteruskan)","Keluar dari router"], ans:2, exp:"Chain FORWARD memproses paket yang masuk ke router dan diteruskan ke interface lain (transit traffic)." },
+  { cat:"Firewall", q:"Action 'drop' pada firewall filter berbeda dengan 'reject' karena:", opts:["Drop mengirim RST ke pengirim","Drop membuang paket tanpa notifikasi","Drop lebih lambat dari reject","Tidak ada perbedaan"], ans:1, exp:"DROP membuang paket diam-diam tanpa mengirim balasan. REJECT membuang paket tapi mengirim ICMP unreachable ke pengirim." },
+  { cat:"Firewall", q:"Connection tracking state 'established' pada firewall MikroTik mengacu pada:", opts:["Koneksi baru yang belum ada reply","Paket yang merupakan bagian koneksi yang sudah ada","Koneksi yang tidak valid","Koneksi yang berhubungan dengan koneksi lain"], ans:1, exp:"State ESTABLISHED berarti paket adalah bagian dari koneksi yang sudah aktif (sudah ada reply yang diterima)." },
+  { cat:"Firewall", q:"Fitur Port Knocking pada MikroTik diimplementasikan menggunakan:", opts:["Firewall Filter saja","Firewall Mangle + Address List","Scheduler + Script","Connection Tracking"], ans:1, exp:"Port Knocking menggunakan Mangle untuk mendeteksi urutan port yang diketuk dan Address List dinamis untuk membuka akses sementara." },
+
+  // --- QoS / Mangle ---
+  { cat:"QoS / Mangle", q:"Queue Type 'PCQ' (Per Connection Queue) pada MikroTik berguna untuk:", opts:["Memberikan bandwidth yang sama per IP","Memblock traffic tertentu","Memprioritaskan VoIP traffic","Mengatur routing"], ans:0, exp:"PCQ membagi bandwidth secara merata per IP/per connection, sangat populer untuk ISP dengan banyak client." },
+  { cat:"QoS / Mangle", q:"Pada Simple Queue, parameter 'max-limit' berfungsi untuk:", opts:["Bandwidth minimum yang dijamin","Bandwidth maksimum yang diizinkan","Burst threshold","Queue priority"], ans:1, exp:"max-limit menentukan batas atas kecepatan upload/download yang diizinkan untuk queue tersebut." },
+  { cat:"QoS / Mangle", q:"Firewall Mangle dengan action 'mark-packet' digunakan untuk:", opts:["Memblokir paket","Menandai paket untuk diproses oleh queue atau routing","Mengubah TTL paket","Mengubah source IP"], ans:1, exp:"mark-packet memberikan label/tanda pada paket yang kemudian dapat digunakan oleh Queue Tree atau Policy Routing." },
+
+  // --- NAT ---
+  { cat:"NAT", q:"NAT action 'masquerade' pada MikroTik berbeda dengan 'src-nat' karena:", opts:["Masquerade lebih cepat","Masquerade otomatis menggunakan IP interface keluar (dinamis)","Masquerade hanya untuk IPv6","Tidak ada perbedaan"], ans:1, exp:"Masquerade secara otomatis menggunakan IP address interface outgoing yang aktif, cocok untuk koneksi dengan IP dinamis (PPPoE, DHCP)." },
+  { cat:"NAT", q:"Untuk membuat port forwarding (akses server internal dari internet), NAT action yang digunakan adalah:", opts:["src-nat","masquerade","dst-nat","netmap"], ans:2, exp:"dst-nat (Destination NAT) mengubah IP/port tujuan, digunakan untuk port forwarding agar traffic dari internet diarahkan ke server internal." },
+  { cat:"NAT", q:"Pada konfigurasi NAT MikroTik, chain 'srcnat' memproses paket yang:", opts:["Masuk dari luar ke router","Keluar dari jaringan lokal ke internet","Transit melalui router","Ditujukan ke router"], ans:1, exp:"srcnat (Source NAT) memproses paket yang keluar dari jaringan lokal, mengubah source IP sebelum dikirim ke internet." },
+
+  // --- VPN / Tunnels ---
+  { cat:"Tunnels / VPN", q:"Protokol VPN yang menggunakan port UDP 1194 secara default adalah:", opts:["PPTP","L2TP","OpenVPN","SSTP"], ans:2, exp:"OpenVPN secara default menggunakan UDP port 1194 (bisa dikonfigurasi ke TCP 443 untuk bypass firewall)." },
+  { cat:"Tunnels / VPN", q:"EoIP (Ethernet over IP) tunnel pada MikroTik beroperasi di:", opts:["Layer 1","Layer 2","Layer 3","Layer 4"], ans:1, exp:"EoIP adalah tunnel Layer 2 yang membungkus Ethernet frames, memungkinkan bridge dua lokasi seolah dalam satu LAN." },
+  { cat:"Tunnels / VPN", q:"Pada PPTP VPN, enkripsi yang digunakan adalah:", opts:["AES-256","MPPE (Microsoft Point-to-Point Encryption)","3DES","ChaCha20"], ans:1, exp:"PPTP menggunakan MPPE untuk enkripsi, namun saat ini dianggap tidak aman karena kelemahan MS-CHAPv2." },
+  { cat:"Tunnels / VPN", q:"Keuntungan utama L2TP/IPSec dibandingkan PPTP adalah:", opts:["Lebih mudah dikonfigurasi","Enkripsi lebih kuat menggunakan IPSec","Lebih cepat dalam throughput","Tidak membutuhkan sertifikat"], ans:1, exp:"L2TP sendiri tidak memiliki enkripsi; dikombinasikan dengan IPSec memberikan enkripsi yang jauh lebih kuat (AES) dibanding PPTP." },
+
+  // --- Tools & Monitoring ---
+  { cat:"Tools & Monitoring", q:"Perintah untuk melakukan traceroute pada RouterOS CLI adalah:", opts:["/tool traceroute","/ping traceroute","/ip traceroute","/tool trace"], ans:0, exp:"/tool traceroute adalah perintah traceroute di RouterOS, bisa diakses juga melalui menu Tools > Traceroute di Winbox." },
+  { cat:"Tools & Monitoring", q:"Fitur 'The Dude' pada MikroTik digunakan untuk:", opts:["Konfigurasi wireless","Network monitoring dan mapping","Backup konfigurasi","Load balancing"], ans:1, exp:"The Dude adalah aplikasi network monitoring gratis dari MikroTik yang bisa otomatis menemukan dan memetakan perangkat jaringan." },
+  { cat:"Tools & Monitoring", q:"Bandwidth Test pada MikroTik menggunakan protokol:", opts:["FTP","UDP/TCP (protokol proprietary MikroTik)","ICMP","SNMP"], ans:1, exp:"Bandwidth Test menggunakan protokol proprietary MikroTik yang berjalan di atas UDP atau TCP untuk mengukur throughput antar router." },
+  { cat:"Tools & Monitoring", q:"SNMP (Simple Network Management Protocol) pada RouterOS digunakan untuk:", opts:["Konfigurasi remote","Monitoring dan pengambilan statistik jaringan","Enkripsi traffic","Routing dinamis"], ans:1, exp:"SNMP memungkinkan network management system (NMS) seperti Zabbix, PRTG, atau Cacti untuk memonitor statistik router secara real-time." },
+
+  // --- IPv6 ---
+  { cat:"IPv6 Dasar", q:"Panjang IPv6 address adalah:", opts:["32 bit","64 bit","128 bit","256 bit"], ans:2, exp:"IPv6 address memiliki panjang 128 bit, dibandingkan IPv4 yang hanya 32 bit, memberikan ruang alamat yang jauh lebih besar." },
+  { cat:"IPv6 Dasar", q:"Prefix IPv6 yang digunakan untuk link-local address adalah:", opts:["FC00::/7","FE80::/10","FF00::/8","2000::/3"], ans:1, exp:"FE80::/10 adalah prefix untuk Link-Local address, digunakan untuk komunikasi dalam satu link/segment dan dikonfigurasi otomatis." },
+  { cat:"IPv6 Dasar", q:"Protokol yang menggantikan ARP pada IPv6 adalah:", opts:["ICMPv6 NDP (Neighbor Discovery Protocol)","DHCPv6","OSPFv3","RIPng"], ans:0, exp:"NDP (Neighbor Discovery Protocol) yang berjalan di atas ICMPv6 menggantikan ARP untuk resolusi Layer 2 address pada IPv6." },
+
+  // --- User Management ---
+  { cat:"User Management", q:"Pada MikroTik, service 'api' berjalan di port berapa secara default?", opts:["80","8291","8728","443"], ans:2, exp:"MikroTik API berjalan di TCP port 8728 (API) dan 8729 (API-SSL) untuk akses programmatic ke RouterOS." },
+  { cat:"User Management", q:"AAA dalam konteks keamanan jaringan MikroTik merujuk kepada:", opts:["Authentication, Authorization, Accounting","Address, Access, Application","Automatic, Adaptive, Advanced","Algorithm, Analysis, Audit"], ans:0, exp:"AAA = Authentication (siapa Anda?), Authorization (apa yang boleh Anda lakukan?), Accounting (apa yang telah Anda lakukan?)." },
+  { cat:"User Management", q:"Group 'full' pada User Management RouterOS secara default memiliki:", opts:["Read-only access","Write access tanpa reboot","Full access termasuk policy sensitive","Hanya akses API"], ans:2, exp:"Group 'full' memberikan akses penuh ke semua resource router termasuk policy sensitif seperti reboot dan recovery." },
+
+  // --- Additional Mixed ---
+  { cat:"RouterOS Introduction", q:"Apa kepanjangan dari OSPF?", opts:["Open Shortest Path First","Open Secure Path Forwarding","Optimal Switching Path Function","Open System Protocol Framework"], ans:0, exp:"OSPF = Open Shortest Path First, adalah link-state routing protocol yang menggunakan algoritma Dijkstra." },
+  { cat:"Firewall", q:"Pada firewall MikroTik, connection-state 'new' berarti:", opts:["Paket adalah bagian dari koneksi established","Paket pertama dari koneksi yang belum ada di connection table","Koneksi yang sudah kadaluarsa","Koneksi yang tidak valid"], ans:1, exp:"State NEW menandakan paket pertama (biasanya SYN pada TCP) yang memulai koneksi baru yang belum ada di connection tracking table." },
+  { cat:"Routing", q:"Route dengan flag 'DAb' pada /ip route print artinya:", opts:["Dynamic, Active, BGP route","Dynamic, Alternative, Bridge route","Disabled, Active, BGP","Default, Automatic, Bound"], ans:0, exp:"Flag D=Dynamic (route dibuat otomatis), A=Active (route sedang digunakan), b=BGP (sumber route adalah BGP)." },
+  { cat:"Wireless", q:"Fungsi fitur 'Wireless Nstreme' pada MikroTik adalah:", opts:["Meningkatkan keamanan wireless","Protokol proprietary MikroTik untuk meningkatkan throughput point-to-point","Menambah jangkauan sinyal","Mengatur frekuensi otomatis"], ans:1, exp:"Nstreme adalah protokol wireless proprietary MikroTik yang menggantikan 802.11 MAC layer untuk meningkatkan throughput pada PtP link." },
+  { cat:"QoS / Mangle", q:"HTB (Hierarchical Token Bucket) pada Queue Tree MikroTik digunakan untuk:", opts:["Memblokir traffic berdasarkan IP","Mengatur hirarki bandwidth dengan prioritas dan garantee","Memonitor traffic realtime","Mengatur routing berdasarkan bandwidth"], ans:1, exp:"HTB memungkinkan pembagian bandwidth secara hierarkis dengan parent-child queue, mendukung burst, priority, dan guaranteed rate." },
+];
+
+// ======================= STATE =======================
+let examQuestions = [];
+let currentQ = 0;
+let userAnswers = [];
+let timerInterval = null;
+let timeLeft = 0;
+let examStarted = false;
+const TOTAL_Q = 30;
+const EXAM_TIME = 60 * 60;
+const PASS_SCORE = 60;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startExam() {
+  examQuestions = shuffle(allQuestions).slice(0, TOTAL_Q);
+  userAnswers = new Array(TOTAL_Q).fill(null);
+  currentQ = 0;
+  timeLeft = EXAM_TIME;
+  examStarted = true;
+
+  showScreen('screen-exam');
+  renderQuestionNav();
+  renderQuestion();
+  startTimer();
+}
+
+// Alert flags
+let alert10Shown = false, alert5Shown = false, alert1Shown = false;
+
+function startTimer() {
+  clearInterval(timerInterval);
+  alert10Shown = false; alert5Shown = false; alert1Shown = false;
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    checkTimeAlerts();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      showTimeUpAlert();
+    }
+  }, 1000);
+}
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+}
+
+function updateTimerDisplay() {
+  const total = EXAM_TIME;
+  const ratio = timeLeft / total;
+  const circ = 2 * Math.PI * 30; // r=30 => ~188.5
+  const offset = circ * (1 - ratio);
+
+  const timeStr = fmtTime(timeLeft);
+  const ringTime = document.getElementById('ring-time');
+  const timerBig = document.getElementById('timer-big');
+  if (ringTime) ringTime.textContent = timeStr;
+  if (timerBig) timerBig.textContent = timeStr;
+
+  const ring = document.getElementById('ring-fill');
+  if (ring) {
+    ring.style.strokeDasharray = circ;
+    ring.style.strokeDashoffset = offset;
+  }
+
+  const wrap = document.getElementById('timer-wrap');
+  const zone = document.getElementById('timer-zone');
+
+  if (timeLeft > 600) {
+    if (ring) ring.style.stroke = '#00ff9d';
+    if (wrap) wrap.classList.remove('timer-critical');
+    if (zone) { zone.className = 'timer-zone zone-safe'; zone.textContent = '● ZONA AMAN'; }
+  } else if (timeLeft > 300) {
+    if (ring) ring.style.stroke = '#ffd32a';
+    if (wrap) wrap.classList.remove('timer-critical');
+    if (zone) { zone.className = 'timer-zone zone-warn'; zone.textContent = '▲ SEGERA SELESAIKAN'; }
+  } else {
+    if (ring) ring.style.stroke = '#ff4757';
+    if (wrap) wrap.classList.add('timer-critical');
+    if (zone) {
+      zone.className = 'timer-zone zone-crit';
+      zone.textContent = timeLeft <= 60 ? '🔴 WAKTU KRITIS!' : '⚠ HAMPIR HABIS';
+    }
+  }
+
+  // answered count
+  const answered = userAnswers.filter(a => a !== null).length;
+  const acEl = document.getElementById('answered-count');
+  if (acEl) acEl.textContent = answered;
+}
+
+function checkTimeAlerts() {
+  if (!alert10Shown && timeLeft === 600) {
+    alert10Shown = true;
+    showAlert('warn', '⏰', 'SISA 10 MENIT',
+      'Tersisa 10 menit lagi. Pastikan semua soal sudah terjawab sebelum waktu habis!',
+      'MENGERTI, LANJUTKAN');
+  } else if (!alert5Shown && timeLeft === 300) {
+    alert5Shown = true;
+    showAlert('crit', '⚠️', 'SISA 5 MENIT!',
+      'Waktu tinggal 5 menit! Segera jawab soal yang tersisa. Soal yang tidak dijawab dihitung SALAH.',
+      'LANJUTKAN CEPAT!');
+  } else if (!alert1Shown && timeLeft === 60) {
+    alert1Shown = true;
+    showAlert('crit', '🚨', 'SISA 1 MENIT!!',
+      'HANYA TERSISA 60 DETIK! Ujian akan otomatis diselesaikan saat waktu habis.',
+      'OK!');
+  }
+}
+
+function showAlert(type, icon, title, msg, btnText) {
+  document.getElementById('alert-icon').textContent = icon;
+  document.getElementById('alert-title').textContent = title;
+  document.getElementById('alert-msg').textContent = msg;
+  const btn = document.getElementById('alert-close-btn');
+  btn.textContent = btnText;
+  btn.onclick = closeAlert;
+  const box = document.getElementById('alert-box');
+  box.className = 'time-alert-box ' + (type === 'crit' ? 'crit-box' : 'warn-box');
+  document.getElementById('time-alert').classList.add('show');
+}
+
+function closeAlert() {
+  document.getElementById('time-alert').classList.remove('show');
+}
+
+function showTimeUpAlert() {
+  showAlert('crit', '🔚', 'WAKTU HABIS!',
+    'Waktu ujian telah berakhir. Jawaban Anda akan diproses sekarang.', 'LIHAT HASIL');
+  document.getElementById('alert-close-btn').onclick = () => { closeAlert(); finishExam(); };
+}
+
+function renderQuestionNav() {
+  const dots = document.getElementById('q-dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < TOTAL_Q; i++) {
+    const d = document.createElement('div');
+    d.className = 'q-dot' + (i === currentQ ? ' current' : (userAnswers[i] !== null ? ' answered' : ''));
+    d.textContent = i + 1;
+    d.onclick = (()=>{const idx=i; return ()=>goToQ(idx);})();
+    dots.appendChild(d);
+  }
+}
+
+function renderQuestion() {
+  const q = examQuestions[currentQ];
+  const total = TOTAL_Q;
+
+  document.getElementById('q-current').textContent = currentQ + 1;
+  document.getElementById('q-total').textContent = total;
+  document.getElementById('progress-fill').style.width = ((currentQ + 1) / total * 100) + '%';
+
+  const card = document.getElementById('question-card');
+  const shuffledOpts = shuffle(q.opts.map((o, i) => ({ text: o, isCorrect: i === q.ans })));
+
+  card.innerHTML = `
+    <div class="q-category">▸ ${q.cat}</div>
+    <div class="q-text">${q.q}</div>
+    <div class="options" id="options-container" style="margin-top:20px">
+      ${shuffledOpts.map((o, i) => `
+        <div class="option" id="opt-${i}" onclick="selectAnswer(${i}, ${o.isCorrect}, this)" data-correct="${o.isCorrect}">
+          <div class="opt-letter">${['A','B','C','D'][i]}</div>
+          <div>${o.text}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="explanation" id="explanation">
+      <strong>💡 PENJELASAN:</strong><br>${q.exp}
+    </div>
+  `;
+
+  // Restore previous answer state if exists
+  if (userAnswers[currentQ] !== null) {
+    const { selectedIdx, wasCorrect } = userAnswers[currentQ];
+    lockOptions(selectedIdx, wasCorrect);
+  }
+
+  // Nav buttons
+  document.getElementById('btn-prev').style.display = currentQ === 0 ? 'none' : 'inline-flex';
+  document.getElementById('btn-next').style.display = currentQ < TOTAL_Q - 1 ? 'inline-flex' : 'none';
+  document.getElementById('btn-finish').style.display = currentQ === TOTAL_Q - 1 ? 'inline-flex' : 'none';
+
+  renderQuestionNav();
+}
+
+function selectAnswer(idx, isCorrect, el) {
+  if (userAnswers[currentQ] !== null) return; // Already answered
+  userAnswers[currentQ] = { selectedIdx: idx, wasCorrect: isCorrect };
+  lockOptions(idx, isCorrect);
+}
+
+function lockOptions(selectedIdx, wasCorrect) {
+  const opts = document.querySelectorAll('.option');
+  opts.forEach((o, i) => {
+    o.classList.add('locked');
+    o.style.cursor = 'default';
+    if (i === selectedIdx) {
+      o.classList.add(wasCorrect ? 'correct' : 'wrong');
+    }
+    if (o.dataset.correct === 'true' && !wasCorrect) {
+      o.classList.add('correct');
+    }
+  });
+  document.getElementById('explanation').classList.add('show');
+}
+
+function goToQ(idx) {
+  currentQ = idx;
+  renderQuestion();
+}
+
+function prevQ() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+function nextQ() {
+  if (currentQ < TOTAL_Q - 1) { currentQ++; renderQuestion(); }
+}
+
+function confirmFinish() {
+  const unanswered = userAnswers.filter(a => a === null).length;
+  if (unanswered > 0) {
+    if (!confirm(`Masih ada ${unanswered} soal yang belum dijawab. Yakin ingin menyelesaikan ujian?`)) return;
+  }
+  finishExam();
+}
+
+function finishExam() {
+  clearInterval(timerInterval);
+  const correct = userAnswers.filter(a => a && a.wasCorrect).length;
+  const wrong = userAnswers.filter(a => a && !a.wasCorrect).length;
+  const skip = userAnswers.filter(a => a === null).length;
+  const score = Math.round((correct / TOTAL_Q) * 100);
+  const pass = score >= PASS_SCORE;
+
+  showScreen('screen-result');
+
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('r-correct').textContent = correct;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-skip').textContent = skip;
+
+  const statusEl = document.getElementById('result-status');
+  const msgEl = document.getElementById('result-msg');
+
+  if (pass) {
+    statusEl.textContent = '✓ LULUS';
+    statusEl.className = 'result-status pass';
+    msgEl.textContent = 'Selamat! Anda memenuhi syarat nilai minimum MTCNA (≥60%).';
+  } else {
+    statusEl.textContent = '✗ TIDAK LULUS';
+    statusEl.className = 'result-status fail';
+    msgEl.textContent = 'Nilai minimum MTCNA adalah 60%. Pelajari kembali materi dan coba lagi!';
+  }
+
+  // Arc animation
+  const arc = document.getElementById('score-arc');
+  const circumference = 2 * Math.PI * 70;
+  const offset = circumference * (1 - score / 100);
+  arc.style.strokeDasharray = circumference;
+  arc.style.strokeDashoffset = circumference;
+  arc.style.stroke = pass ? '#00ff9d' : '#ff4757';
+  setTimeout(() => { arc.style.strokeDashoffset = offset; }, 200);
+
+  document.getElementById('review-container').style.display = 'none';
+}
+
+function showReview() {
+  const container = document.getElementById('review-container');
+  container.style.display = 'block';
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+
+  examQuestions.forEach((q, i) => {
+    const ans = userAnswers[i];
+    let cls = 'r-skip', icon = '—', ansText = 'Tidak dijawab';
+
+    if (ans !== null) {
+      cls = ans.wasCorrect ? 'r-correct' : 'r-wrong';
+      icon = ans.wasCorrect ? '✓' : '✗';
+      // Find the option text (re-shuffle is deterministic per seed -- use stored)
+      ansText = ans.wasCorrect ? 'Benar' : 'Salah';
+    }
+
+    const correctAns = q.opts[q.ans];
+
+    list.innerHTML += `
+      <div class="review-item ${cls}">
+        <div class="review-q"><strong>Soal ${i+1} [${q.cat}]:</strong> ${q.q}</div>
+        <div class="review-answers">
+          <div class="ra ${ans && ans.wasCorrect ? 'ok' : (ans ? 'bad' : '')}">${icon} Jawaban Anda: ${ansText}</div>
+          <div class="ra ok">✓ Kunci: ${correctAns}</div>
+          <div style="margin-top:6px;color:#64748b;font-size:11px">💡 ${q.exp}</div>
+        </div>
+      </div>
+    `;
+  });
+
+  container.scrollIntoView({ behavior: 'smooth' });
+}
+
+function resetExam() {
+  clearInterval(timerInterval);
+  document.getElementById('review-container').style.display = 'none';
+  showScreen('screen-welcome');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+</script>
+</body>
+</html>
